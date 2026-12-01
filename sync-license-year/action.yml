@@ -1,0 +1,76 @@
+name: 'Sync License Year'
+
+description: >-
+  Replace the copyright year (or year range) in a license file with the current
+  year. The text that holds the year is customizable with a regular expression.
+
+inputs:
+  file:
+    required: false
+    default: 'LICENSE'
+    description: 'Path to the license file, relative to the repository root.'
+
+  year:
+    required: false
+    default: ''
+    description: 'Four-digit year to write. Defaults to the current UTC year.'
+
+  pattern:
+    required: false
+    default: '^\s*Copyright\s+(?:\([cC]\)\s+|\xC2\xA9\s+)?(\d{4}(?:\s*(?:-|\xE2\x80\x93)\s*\d{4})?)'
+    description: >-
+      Perl regular expression that matches the copyright text. Its first
+      capture group must hold the year or year range to replace. Only the
+      first matching line is changed.
+
+outputs:
+  updated:
+    description: '"true" if the file changed, otherwise "false".'
+    value: ${{ steps.update.outputs.updated }}
+  year:
+    description: 'The year that was written.'
+    value: ${{ steps.update.outputs.year }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Update copyright year
+      id: update
+      shell: bash
+      env:
+        LICENSE_FILE: ${{ inputs.file }}
+        INPUT_YEAR: ${{ inputs.year }}
+        PATTERN: ${{ inputs.pattern }}
+      run: |
+        set -euo pipefail
+
+        if [[ -z $LICENSE_FILE || $LICENSE_FILE == /* || $LICENSE_FILE == ~* || $LICENSE_FILE == *..* ]]; then
+          echo "::error::'file' must be a relative path inside the repository and must not contain '..'."
+          exit 1
+        fi
+
+        if [ ! -f "$LICENSE_FILE" ]; then
+          echo "::error::File '$LICENSE_FILE' does not exist."
+          exit 1
+        fi
+
+        YEAR="${INPUT_YEAR:-$(date -u +%Y)}"
+        if [[ ! $YEAR =~ ^[0-9]{4}$ ]]; then
+          echo "::error::'$YEAR' is not a four-digit year."
+          exit 1
+        fi
+
+        ORIGINAL=$(mktemp)
+        cp "$LICENSE_FILE" "$ORIGINAL"
+
+        if ! YEAR="$YEAR" PATTERN="$PATTERN" perl -0777 -pi -e '
+          BEGIN { $re = eval { qr/$ENV{PATTERN}/m } or die "invalid pattern: $@" }
+          die "pattern did not match, or has no capture group\n" unless /$re/ && defined $1;
+          substr($_, $-[1], $+[1] - $-[1]) = $ENV{YEAR};
+        ' "$LICENSE_FILE"; then
+          echo "::error::Could not apply 'pattern' to '$LICENSE_FILE'."
+          exit 1
+        fi
+
+        echo "year=$YEAR" >> "$GITHUB_OUTPUT"
+        echo "updated=$(cmp -s "$ORIGINAL" "$LICENSE_FILE" && echo false || echo true)" >> "$GITHUB_OUTPUT"
