@@ -9,7 +9,7 @@ the current year. By default it matches `Copyright (c) <year>`, in any case for
 ```yaml
 - name: Update license year
   id: license
-  uses: alchemaxinc/composite-toolbox/sync-license-year@v1.27.0
+  uses: alchemaxinc/composite-toolbox/sync-license-year@v1.28.0
   with:
     file: 'LICENSE'
 ```
@@ -17,7 +17,7 @@ the current year. By default it matches `Copyright (c) <year>`, in any case for
 Match custom text. The first capture group is the part that gets replaced:
 
 ```yaml
-- uses: alchemaxinc/composite-toolbox/sync-license-year@v1.27.0
+- uses: alchemaxinc/composite-toolbox/sync-license-year@v1.28.0
   with:
     file: 'NOTICE'
     pattern: '^Copyright \(C\) (\d{4}) Alchemax'
