@@ -1,0 +1,62 @@
+name: 'Sync License Year'
+
+description: >-
+  Replace the copyright year (or year range) in the first "Copyright" line of
+  a license file with the current year.
+
+inputs:
+  file:
+    required: false
+    default: 'LICENSE'
+    description: 'Path to the license file, relative to the repository root.'
+
+  year:
+    required: false
+    default: ''
+    description: 'Four-digit year to write. Defaults to the current UTC year.'
+
+outputs:
+  updated:
+    description: '"true" if the file changed, otherwise "false".'
+    value: ${{ steps.update.outputs.updated }}
+  year:
+    description: 'The year that was written.'
+    value: ${{ steps.update.outputs.year }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Update copyright year
+      id: update
+      shell: bash
+      env:
+        LICENSE_FILE: ${{ inputs.file }}
+        INPUT_YEAR: ${{ inputs.year }}
+      run: |
+        set -euo pipefail
+
+        if [[ -z $LICENSE_FILE || $LICENSE_FILE == /* || $LICENSE_FILE == ~* || $LICENSE_FILE == *..* ]]; then
+          echo "::error::'file' must be a relative path inside the repository and must not contain '..'."
+          exit 1
+        fi
+
+        if [ ! -f "$LICENSE_FILE" ]; then
+          echo "::error::File '$LICENSE_FILE' does not exist."
+          exit 1
+        fi
+
+        YEAR="${INPUT_YEAR:-$(date -u +%Y)}"
+        if [[ ! $YEAR =~ ^[0-9]{4}$ ]]; then
+          echo "::error::'$YEAR' is not a four-digit year."
+          exit 1
+        fi
+
+        ORIGINAL=$(mktemp)
+        cp "$LICENSE_FILE" "$ORIGINAL"
+
+        YEAR="$YEAR" perl -pi -e '
+          if (!$done && s{^(\s*Copyright\s+(?:\(c\)\s+)?)\d{4}(?:\s*-\s*\d{4})?}{$1$ENV{YEAR}}i) { $done = 1 }
+        ' "$LICENSE_FILE"
+
+        echo "year=$YEAR" >> "$GITHUB_OUTPUT"
+        echo "updated=$(cmp -s "$ORIGINAL" "$LICENSE_FILE" && echo false || echo true)" >> "$GITHUB_OUTPUT"
