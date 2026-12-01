@@ -17,7 +17,7 @@ inputs:
 
   pattern:
     required: false
-    default: '^\s*Copyright\s+(?:\([cC]\)\s+|©\s+)?(\d{4}(?:\s*[-–]\s*\d{4})?)'
+    default: '^\s*Copyright\s+(?:\([cC]\)\s+|\xC2\xA9\s+)?(\d{4}(?:\s*(?:-|\xE2\x80\x93)\s*\d{4})?)'
     description: >-
       Perl regular expression that matches the copyright text. Its first
       capture group must hold the year or year range to replace. Only the
