@@ -1,6 +1,6 @@
 name: 'Enable Pull Request Automerge'
 
-description: 'A GitHub action to enable auto-merge on a pull request'
+description: 'A GitHub action to enable auto-merge on a pull request, or merge it directly if it is already mergeable'
 
 inputs:
   token:
@@ -25,7 +25,7 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Enable automerge
+    - name: Enable automerge or merge
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
