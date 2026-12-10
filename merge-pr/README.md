@@ -1,7 +1,9 @@
 # Merge Pull Request :twisted_rightwards_arrows:
 
 This GitHub Action enables auto-merge on a pull request, so it merges
-automatically once its required checks and reviews pass.
+automatically once its required checks and reviews pass. If the pull request
+is already mergeable, GitHub refuses auto-merge, so the action merges it
+directly instead.
 
 ## :rocket: Usage
 
