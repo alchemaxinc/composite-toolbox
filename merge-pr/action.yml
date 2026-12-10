@@ -46,4 +46,17 @@ runs:
             ;;
         esac
 
-        gh pr merge -R "$REPOSITORY" "--$MERGE_METHOD" --auto "$PULL_REQUEST_NUMBER"
+        # GitHub refuses to enable auto-merge on a pull request that is
+        # already mergeable ("clean status"), e.g. when every required check
+        # already passed on the head commit. Merge it directly instead.
+        if ! output=$(gh pr merge -R "$REPOSITORY" "--$MERGE_METHOD" --auto "$PULL_REQUEST_NUMBER" 2>&1); then
+          if [[ "$output" == *"is in clean status"* ]]; then
+            echo "Pull request is already mergeable; merging directly."
+            gh pr merge -R "$REPOSITORY" "--$MERGE_METHOD" "$PULL_REQUEST_NUMBER"
+          else
+            echo "$output" >&2
+            exit 1
+          fi
+        else
+          echo "$output"
+        fi
